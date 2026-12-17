@@ -1,0 +1,11 @@
+{
+  "name": "Deck Home",
+  "author": "jltorre",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["library", "home", "utility"],
+    "description": "Elige qué juegos aparecen en la home y añade un botón «Ver más» hacia la biblioteca.",
+    "image": "https://opengraph.githubassets.com/1/SteamDeckHomebrew/decky-loader"
+  }
+}
