@@ -1,31 +1,29 @@
 import { routerHook } from "@decky/api";
 import { afterPatch, Focusable, Navigation } from "@decky/ui";
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { getSettings } from "./settings";
 
 declare const appStore: any;
 declare const collectionStore: any;
 
-const HOME_ROUTES = ["/library/home", "/library"];
-const MARK = "__deckyhome_patched";
+const HOME = "/library/home";
 
-const isOverview = (o: any) =>
-  o && typeof o === "object" && typeof o.appid === "number";
+type El = ReactElement<Record<string, any>>;
+type Render = (...args: unknown[]) => ReactNode;
+type PatchTarget = Partial<Record<"type" | "render", Render>>;
 
-/** Busca un array de apps (overviews) en las props de un elemento React. */
-function findGamesProp(props: any): string | undefined {
-  if (!props || typeof props !== "object") return undefined;
-  for (const key of Object.keys(props)) {
-    const v = props[key];
-    if (Array.isArray(v) && v.length > 0 && v.every(isOverview)) return key;
+const isEl = (n: unknown): n is El => isValidElement(n);
+
+function findElement(node: unknown, matches: (e: El) => boolean): El | undefined {
+  if (Array.isArray(node)) {
+    for (const c of node) {
+      const f = findElement(c, matches);
+      if (f) return f;
+    }
+  } else if (isEl(node)) {
+    return matches(node) ? node : findElement(node.props.children, matches);
   }
   return undefined;
-}
-
-function selectedOverviews(): any[] {
-  const { appids } = getSettings();
-  return appids
-    .map((id) => appStore?.GetAppOverviewByAppID?.(id))
-    .filter(Boolean);
 }
 
 function openLibrary() {
@@ -54,70 +52,98 @@ function MoreButton() {
   );
 }
 
-/**
- * Recorre el árbol React. Cuando encuentra el nodo que recibe la lista de
- * juegos recientes, sustituye esa lista por los juegos elegidos e inserta
- * el botón «Ver más» justo detrás de ese nodo.
- */
-function walk(node: any, parent: any, key: string | number, state: { done: boolean }, depth = 0): void {
-  if (state.done || !node || typeof node !== "object" || depth > 60) return;
+/** Convierte los appids elegidos al mismo formato que usa el carrusel (objetos o ids). */
+function buildEntries(sample: unknown): unknown[] {
+  const ids = getSettings().appids;
+  if (typeof sample === "number") return ids;
+  const objs = ids.map((id) => appStore?.GetAppOverviewByAppID?.(id)).filter(Boolean);
+  return objs;
+}
 
-  if (Array.isArray(node)) {
-    for (let i = 0; i < node.length && !state.done; i++) walk(node[i], node, i, state, depth + 1);
-    return;
+/** Sustituye la lista del carrusel de recientes por los juegos elegidos. */
+function filterCarousel(node: ReactNode): ReactNode {
+  const s = getSettings();
+  if (!s.enabled || s.appids.length === 0) return node;
+  if (Array.isArray(node)) return node.map(filterCarousel);
+  if (!isEl(node)) return node;
+
+  const { props } = node;
+  if (typeof props.onItemFocus === "function") {
+    const key = Array.isArray(props.games) ? "games" : Array.isArray(props.apps) ? "apps" : null;
+    if (key) {
+      const entries = buildEntries(props[key][0]);
+      if (entries.length === 0) return node; // nada válido: no tocar
+      const carousel = cloneElement(node, { [key]: entries });
+      return s.show_more ? (
+        <>
+          {carousel}
+          <MoreButton />
+        </>
+      ) : (
+        carousel
+      );
+    }
   }
 
-  const props = node.props;
-  if (props && !node[MARK]) {
-    const gamesKey = findGamesProp(props);
-    if (gamesKey) {
-      const s = getSettings();
-      const picked = selectedOverviews();
-      node.props = { ...props, [gamesKey]: picked };
-      node[MARK] = true;
-      state.done = true;
-      if (s.show_more && parent) {
-        const more = <MoreButton key="deckyhome-more" />;
-        if (Array.isArray(parent)) {
-          parent.splice(Number(key) + 1, 0, more);
-        } else if (parent.props) {
-          const sib = parent.props.children;
-          parent.props.children = Array.isArray(sib) ? [...sib, more] : [sib, more];
+  if (!("children" in props)) return node;
+  const children = filterCarousel(props.children as ReactNode);
+  return children === props.children ? node : cloneElement(node, { children });
+}
+
+export function installHomePatch(): () => void {
+  let active = true;
+  const handles: { unpatch(): void }[] = [];
+  const patched = new WeakSet<object>();
+
+  // La home usa componentes envueltos en memo/forwardRef: bajamos hasta la función real.
+  function patchComponent(element: El | undefined, transform: (tree: ReactNode) => ReactNode) {
+    if (!element) return;
+    let target = element as unknown as PatchTarget;
+    while (target.type && typeof target.type === "object") target = target.type as PatchTarget;
+    const key = typeof target.render === "function" ? "render" : "type";
+    if (patched.has(target) || typeof target[key] !== "function") return;
+    const handle = afterPatch(target as Record<typeof key, Render>, key, (_args: unknown[], tree: ReactNode) => {
+      if (!active) return tree;
+      try {
+        return transform(tree);
+      } catch (e) {
+        console.warn("[DeckyHome] error en parche", e);
+        return tree;
+      }
+    });
+    handles.push(handle);
+    patched.add(target);
+  }
+
+  const route = routerHook.addPatch(HOME, (props: any) => {
+    try {
+      if (!active) return props;
+      patchComponent(findElement(props.children, () => true), (outer) => {
+        patchComponent(findElement(outer, () => true), (inner) => {
+          const recent = findElement(inner, ({ props: p }) => "autoFocus" in p && "showBackground" in p);
+          patchComponent(recent, filterCarousel);
+          return inner;
+        });
+        return outer;
+      });
+    } catch (e) {
+      console.warn("[DeckyHome] no se pudo parchear la home", e);
+    }
+    return props;
+  });
+
+  return () => {
+    active = false;
+    try {
+      routerHook.removePatch(HOME, route);
+    } finally {
+      for (const h of handles.reverse()) {
+        try {
+          h.unpatch();
+        } catch (e) {
+          console.warn("[DeckyHome] unpatch", e);
         }
       }
-      return;
     }
-  }
-
-  if (props?.children) walk(props.children, node, "children", state, depth + 1);
-  if (props) {
-    for (const k of Object.keys(props)) {
-      if (k !== "children" && props[k] && typeof props[k] === "object" && props[k].props) {
-        walk(props[k], props, k, state, depth + 1);
-      }
-    }
-  }
-}
-
-function patchTree(tree: any) {
-  const s = getSettings();
-  if (!s.enabled || s.appids.length === 0) return tree;
-  const state = { done: false };
-  walk(tree, null, "", state);
-  return tree;
-}
-
-export function installHomePatch() {
-  const patches = HOME_ROUTES.map((route) =>
-    routerHook.addPatch(route, (tree: any) => {
-      const inner = tree?.props?.children?.props;
-      if (inner && typeof inner.renderFunc === "function") {
-        afterPatch(inner, "renderFunc", (_args: any[], ret: any) => patchTree(ret));
-      } else {
-        patchTree(tree);
-      }
-      return tree;
-    })
-  );
-  return () => HOME_ROUTES.forEach((route, i) => routerHook.removePatch(route, patches[i]));
+  };
 }

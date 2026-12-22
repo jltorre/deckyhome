@@ -62,6 +62,10 @@ git tag v0.1.0 && git push origin v0.1.0
 
 El workflow de GitHub Actions compila, crea el zip y lo adjunta a la release; la URL de instalación `releases/latest/download/DeckyHome.zip` siempre apunta a la última.
 
+## Agradecimientos
+
+La técnica para parchear el carrusel de la home está inspirada en [decky-plugin-home (No Family Library)](https://github.com/facurmz/decky-plugin-home).
+
 ## Licencia
 
 BSD 3-Clause. Ver [LICENSE](LICENSE).
