@@ -1,6 +1,6 @@
 {
   "name": "deckyhome",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Elige qué juegos aparecen en la home de Steam Deck / Steam Machine",
   "type": "module",
   "scripts": {

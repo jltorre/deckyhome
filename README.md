@@ -15,12 +15,14 @@ Requiere [Decky Loader](https://decky.xyz) instalado.
 3. Pega esta URL y confirma:
 
 ```
-https://github.com/jltorre/deckyhome/releases/latest/download/deckyhome.zip
+https://github.com/jltorre/deckyhome/releases/latest/download/DeckyHome.zip
 ```
 
 4. Decky recargará y verás **Deck Home** en el menú rápido.
 
 Para actualizar, repite el proceso con la misma URL.
+
+> Nota: el zip se llama `DeckyHome.zip` a propósito. Decky Loader puede quedarse colgado en «Analizando plugin» si el nombre del zip no coincide con el `name` de `plugin.json`.
 
 ## Uso
 
@@ -47,10 +49,10 @@ Requisitos: Node 18+ y npm.
 ```bash
 npm install
 npm run build        # genera dist/
-./scripts/package.sh # genera deckyhome.zip
+./scripts/package.sh # genera DeckyHome.zip
 ```
 
-Instalación manual: copia `dist/`, `main.py`, `plugin.json` y `package.json` a `~/homebrew/plugins/Deck Home/` en la Deck y reinicia Decky (`sudo systemctl restart plugin_loader`).
+Instalación manual: copia `dist/`, `main.py`, `plugin.json` y `package.json` a `~/homebrew/plugins/DeckyHome/` en la Deck y reinicia Decky (`sudo systemctl restart plugin_loader`).
 
 ### Publicar una versión
 
@@ -58,7 +60,7 @@ Instalación manual: copia `dist/`, `main.py`, `plugin.json` y `package.json` a 
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
-El workflow de GitHub Actions compila, crea el zip y lo adjunta a la release; la URL de instalación `releases/latest/download/deckyhome.zip` siempre apunta a la última.
+El workflow de GitHub Actions compila, crea el zip y lo adjunta a la release; la URL de instalación `releases/latest/download/DeckyHome.zip` siempre apunta a la última.
 
 ## Licencia
 
