@@ -26,7 +26,7 @@ Para actualizar, repite el proceso con la misma URL.
 
 ## Uso
 
-**Desde cualquier juego:** abre su menú contextual (botón ☰ / Start) → **Añadir a la home** o **Quitar de la home**. Funciona también con juegos que no son de Steam.
+**Desde cualquier juego:** abre su menú contextual (botón ☰ / Start) → **Home** → **Añadir a la home** / **Quitar de la home**, o **Poner en primera posición** (la tarjeta grande). Funciona también con juegos que no son de Steam.
 
 **Desde el plugin:**
 

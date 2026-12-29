@@ -1,37 +1,69 @@
 // Parche del menú contextual de los juegos. La forma de localizarlo sigue la de
 // decky-steamgriddb (https://github.com/SteamGridDB/decky-steamgriddb).
-import { afterPatch, findInReactTree, findInTree, findVar, MenuItem, Patch } from "@decky/ui";
+import { afterPatch, findInReactTree, findInTree, findVar, MenuGroup, MenuItem, Patch } from "@decky/ui";
 import { getSettings, saveSettings } from "./settings";
 
 const KEY = "deckyhome-toggle";
 
-function toggleHome(appid: number) {
+function addOrRemove(appid: number) {
   const { appids } = getSettings();
   saveSettings({
     appids: appids.includes(appid) ? appids.filter((x) => x !== appid) : [...appids, appid],
   });
 }
 
+/** Pone el juego el primero (la tarjeta grande de la home), añadiéndolo si no estaba. */
+function moveFirst(appid: number) {
+  const { appids } = getSettings();
+  saveSettings({ appids: [appid, ...appids.filter((x) => x !== appid)] });
+}
+
+// Puede haber varios elementos con nuestra clave (sin submenú se insertan sueltos).
 const removeItem = (items: any[]) => {
-  const i = items.findIndex((x: any) => x?.key === KEY);
-  if (i !== -1) items.splice(i, 1);
+  for (let i = items.length - 1; i >= 0; i--) {
+    if (String(items[i]?.key ?? "").startsWith(KEY)) items.splice(i, 1);
+  }
 };
 
-/** Inserta la opción justo antes de «Propiedades». */
+function homeOptions(appid: number) {
+  const { appids } = getSettings();
+  const inHome = appids.includes(appid);
+  const options = [];
+  if (appids[0] !== appid) {
+    options.push(
+      <MenuItem key={`${KEY}-first`} onSelected={() => moveFirst(appid)}>
+        {inHome ? "Poner en primera posición" : "Añadir en primera posición"}
+      </MenuItem>
+    );
+  }
+  options.push(
+    <MenuItem key={`${KEY}-toggle`} onSelected={() => addOrRemove(appid)}>
+      {inHome ? "Quitar de la home" : "Añadir a la home"}
+    </MenuItem>
+  );
+  return options;
+}
+
+/** Inserta el submenú «Home» justo antes de «Propiedades». */
 const insertItem = (items: any[], appid: number) => {
   removeItem(items);
   const idx = items.findIndex((item) =>
     findInReactTree(item, (x) => x?.onSelected && x.onSelected.toString().includes("AppProperties"))
   );
   if (idx === -1) return; // submenú u otro menú
-  const inHome = getSettings().appids.includes(appid);
-  items.splice(
-    idx,
-    0,
-    <MenuItem key={KEY} onSelected={() => toggleHome(appid)}>
-      {inHome ? "Quitar de la home" : "Añadir a la home"}
-    </MenuItem>
-  );
+  const options = homeOptions(appid);
+  // MenuGroup se localiza dentro del cliente de Steam; si no aparece, van las opciones sueltas.
+  if (MenuGroup) {
+    items.splice(
+      idx,
+      0,
+      <MenuGroup key={KEY} label="Home">
+        {options}
+      </MenuGroup>
+    );
+  } else {
+    items.splice(idx, 0, ...options);
+  }
 };
 
 const isAppMenu = (items: any[]) =>
