@@ -1,6 +1,6 @@
 import {
-  ButtonItem,
-  Field,
+  DialogButton,
+  Focusable,
   PanelSection,
   PanelSectionRow,
   TextField,
@@ -41,6 +41,16 @@ export function useSettings(): Settings {
   return s;
 }
 
+const smallButton = {
+  width: 36,
+  minWidth: 36,
+  height: 28,
+  padding: 0,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+};
+
 export function SelectPage() {
   const s = useSettings();
   const [filter, setFilter] = useState("");
@@ -62,20 +72,30 @@ export function SelectPage() {
   };
 
   return (
-    <div style={{ padding: "40px 40px 40px", marginTop: 40 }}>
+    // La página ocupa el hueco entre la barra superior y la inferior de Steam (40px cada una)
+    // y hace scroll por dentro, para que el contenido no pase por debajo de las barras.
+    <div
+      style={{
+        marginTop: 40,
+        height: "calc(100% - 80px)",
+        overflowY: "scroll",
+        padding: "0 24px",
+      }}
+    >
       <PanelSection title={`Juegos en la home (${s.appids.length})`}>
         {s.appids.map((id, idx) => (
-          <PanelSectionRow key={id}>
-            <Field
-              label={`${idx + 1}. ${appStore?.GetAppOverviewByAppID?.(id)?.display_name ?? id}`}
-              childrenLayout="inline"
-            >
-              <div style={{ display: "flex", gap: 8 }}>
-                <ButtonItem layout="inline" onClick={() => move(id, -1)}>↑</ButtonItem>
-                <ButtonItem layout="inline" onClick={() => move(id, 1)}>↓</ButtonItem>
-              </div>
-            </Field>
-          </PanelSectionRow>
+          <Focusable
+            key={id}
+            flow-children="horizontal"
+            style={{ display: "flex", alignItems: "center", gap: 6, padding: "2px 0" }}
+          >
+            <div style={{ flex: 1, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
+              {idx + 1}. {appStore?.GetAppOverviewByAppID?.(id)?.display_name ?? id}
+            </div>
+            <DialogButton style={smallButton} onClick={() => move(id, -1)}>↑</DialogButton>
+            <DialogButton style={smallButton} onClick={() => move(id, 1)}>↓</DialogButton>
+            <DialogButton style={smallButton} onClick={() => toggle(id, false)}>✕</DialogButton>
+          </Focusable>
         ))}
       </PanelSection>
       <PanelSection title="Biblioteca">
