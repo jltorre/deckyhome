@@ -26,6 +26,10 @@ Para actualizar, repite el proceso con la misma URL.
 
 ## Uso
 
+**Desde cualquier juego:** abre su menú contextual (botón ☰ / Start) → **Añadir a la home** o **Quitar de la home**. Funciona también con juegos que no son de Steam.
+
+**Desde el plugin:**
+
 1. Menú rápido (`···`) → **Deck Home** → **Elegir juegos**.
 2. Activa el interruptor de cada juego que quieras en la home (hay buscador). Se ordenan con ↑ / ↓.
 3. Opciones del panel:
@@ -65,6 +69,8 @@ El workflow de GitHub Actions compila, crea el zip y lo adjunta a la release; la
 ## Agradecimientos
 
 La técnica para parchear el carrusel de la home está inspirada en [decky-plugin-home (No Family Library)](https://github.com/facurmz/decky-plugin-home).
+
+El parche del menú contextual sigue la técnica de [decky-steamgriddb](https://github.com/SteamGridDB/decky-steamgriddb).
 
 ## Licencia
 

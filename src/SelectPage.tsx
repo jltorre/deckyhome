@@ -19,11 +19,20 @@ interface Game {
   name: string;
 }
 
+const NON_STEAM = 1073741824; // app_type de los accesos directos («no son de Steam»)
+
 function listGames(): Game[] {
-  const apps: any[] = collectionStore?.localGamesCollection?.allApps ?? [];
-  return apps
-    .map((a) => ({ appid: a.appid as number, name: (a.display_name as string) ?? String(a.appid) }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const installed: any[] = collectionStore?.localGamesCollection?.allApps ?? [];
+  const shortcuts: any[] = (appStore?.allApps ?? []).filter((a: any) => a.app_type === NON_STEAM);
+  const byId = new Map<number, Game>();
+  for (const a of [...installed, ...shortcuts]) {
+    const name = (a.display_name as string) ?? String(a.appid);
+    byId.set(a.appid, {
+      appid: a.appid,
+      name: a.app_type === NON_STEAM ? `${name} (no Steam)` : name,
+    });
+  }
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function useSettings(): Settings {

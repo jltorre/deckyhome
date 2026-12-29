@@ -1,6 +1,6 @@
 {
   "name": "deckyhome",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Elige qué juegos aparecen en la home de Steam Deck / Steam Machine",
   "type": "module",
   "scripts": {
@@ -9,9 +9,9 @@
   },
   "license": "BSD-3-Clause",
   "devDependencies": {
-    "@decky/api": "^1.1.2",
+    "@decky/api": "^1.2.0",
     "@decky/rollup": "^1.0.1",
-    "@decky/ui": "^4.10.2",
+    "@decky/ui": "^5.0.4",
     "@types/react": "18.3.3",
     "@types/react-dom": "18.3.0",
     "@types/webpack": "^5.28.5",

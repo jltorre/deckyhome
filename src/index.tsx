@@ -1,6 +1,7 @@
 import { definePlugin, routerHook } from "@decky/api";
 import { ButtonItem, Navigation, PanelSection, PanelSectionRow, ToggleField } from "@decky/ui";
 import { FaHome } from "react-icons/fa";
+import { installContextMenu } from "./contextMenu";
 import { installHomePatch } from "./homePatch";
 import { SELECT_ROUTE, SelectPage, useSettings } from "./SelectPage";
 import { loadSettings, saveSettings } from "./settings";
@@ -43,6 +44,7 @@ export default definePlugin(() => {
   loadSettings();
   routerHook.addRoute(SELECT_ROUTE, SelectPage, { exact: true });
   const removePatch = installHomePatch();
+  const removeMenu = installContextMenu();
 
   return {
     name: "Deck Home",
@@ -51,6 +53,7 @@ export default definePlugin(() => {
     icon: <FaHome />,
     onDismount() {
       removePatch();
+      removeMenu();
       routerHook.removeRoute(SELECT_ROUTE);
     },
   };
